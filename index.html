@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="YDS Koçu">
+<meta name="theme-color" content="#1d3fbb">
+<link rel="manifest" href="manifest.json">
+<title>YDS YÖKDİL Kelime ve Gramer</title>
+<meta name="claude:search" content="A mobile study app for the Turkish YDS and YÖKDİL English exams. Learners flip vocabulary flashcards with spaced repetition, take exam-style vocabulary quizzes with fill-in-the-blank, meaning and synonym questions, and study grammar topics with a separate multiple-choice test. Clean blue and coral interface with a bottom tab bar, like Anki or Quizlet.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1430);--ink:light-dark(#121a3a,#eef1ff);--mut:light-dark(#5b6385,#a7aed0);--pri:light-dark(#1d3fbb,#7d96ff);--priS:light-dark(#e8edff,#1a2452);--acc:#ff5a36;--ok:light-dark(#0f8a5f,#4fd69c);--bad:light-dark(#c62e2e,#ff7b7b);--card:light-dark(#f4f6fd,#161e44);--line:light-dark(#dde2f3,#2a3462);--yel:#ffd23f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3{line-height:1.1;margin:0}
+button{font:inherit;cursor:pointer;border:0;border-radius:14px;min-height:44px;padding:10px 16px;color:inherit;background:var(--card)}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--pri);color:#fff;padding:calc(18px + env(safe-area-inset-top)) 0 22px}
+header h1{font-size:clamp(24px,6vw,32px);font-weight:800}
+header p{margin:4px 0 0;opacity:.85;font-size:14px}
+.stats{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.stats span{background:rgba(255,255,255,.14);border-radius:999px;padding:4px 12px;font-size:13px;font-weight:600}
+.stats b{color:var(--yel)}
+</style>
+<header><div class="wrap">
+<h1>YDS · YÖKDİL Koçu</h1>
+<p>Son yılların sık çıkan kelimeleri, bağlaçları ve gramer konuları</p>
+<div class="stats" id="hstats"></div>
+</div></header>
+
+<style>
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px 6px calc(6px + env(safe-area-inset-bottom));z-index:5}
+nav button{background:none;font-size:12.5px;font-weight:700;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px}
+nav button svg{width:22px;height:22px}
+nav button[aria-current=page]{color:var(--pri)}
+main{padding-top:18px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:none}
+.chips button{flex:none;font-size:14px;font-weight:600;padding:8px 14px;border-radius:999px;min-height:38px;border:1px solid var(--line);background:var(--bg)}
+.chips button[aria-pressed=true]{background:var(--pri);color:#fff;border-color:var(--pri)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.mut{color:var(--mut);font-size:14px}
+.big{background:var(--pri);color:#fff;font-weight:800;width:100%;font-size:17px;padding:14px}
+.big.alt{background:var(--acc)}
+.sec{margin:22px 0 10px;font-size:20px;font-weight:800}
+</style>
+<main class="wrap" id="app"><p class="mut">Yükleniyor…</p></main>
+
+<nav id="nav">
+<button data-v="kartlar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="14" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/></svg>Kartlar</button>
+<button data-v="test"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Kelime testi</button>
+<button data-v="gramer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M8 7h8M8 11h6"/></svg>Gramer</button>
+<button data-v="ilerleme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>İlerleme</button>
+</nav>
+
+<style>
+.flash{perspective:1200px;margin:16px 0 14px}
+.fin{position:relative;min-height:330px;transition:transform .45s;transform-style:preserve-3d;cursor:pointer}
+.fin.on{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:22px;padding:22px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column}
+.front{background:var(--pri);color:#fff;justify-content:center;align-items:center;text-align:center}
+.front .w{font-size:clamp(32px,9vw,46px);font-weight:800;line-height:1.05}
+.tag{display:inline-block;font-size:12.5px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--yel);color:#121a3a}
+.front .hint{position:absolute;bottom:16px;font-size:13px;opacity:.75}
+.back{background:var(--card);border:2px solid var(--line);transform:rotateY(180deg);gap:10px;overflow:auto}
+.back .tr{font-size:24px;font-weight:800;color:var(--pri)}
+.back .syn{font-size:15px}
+.back .ex{font-size:16px;border-left:4px solid var(--acc);padding-left:12px}
+.back mark{background:var(--yel);color:#121a3a;border-radius:4px;padding:0 3px}
+.grade{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.grade button{font-weight:800;color:#fff;padding:12px 4px}
+.g0{background:var(--bad)!important}.g1{background:#e28a00!important}.g2{background:var(--ok)!important}
+.grade small{display:block;font-weight:600;font-size:11.5px;opacity:.9}
+.bar{height:8px;background:var(--card);border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:9px}
+.spk{position:absolute;top:14px;right:14px;background:rgba(255,255,255,.18);color:#fff;border-radius:50%;width:44px;padding:0}
+</style>
+
+<style>
+.qcard{background:var(--card);border-radius:20px;padding:20px;margin:14px 0}
+.qtype{font-size:12.5px;font-weight:800;color:var(--acc)}
+.qtext{font-size:18px;font-weight:600;margin:8px 0 14px}
+.qtext .hw{font-size:30px;font-weight:800;color:var(--pri)}
+.opts{display:grid;gap:8px}
+.opts button{text-align:left;background:var(--bg);border:2px solid var(--line);font-weight:600;display:flex;gap:10px;align-items:baseline}
+.opts button b{color:var(--mut);flex:none}
+.opts button.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--bg))}
+.opts button.no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--bg))}
+.why{margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--priS);font-size:15px}
+.score{font-size:56px;font-weight:800;color:var(--pri);line-height:1}
+.tlist{display:grid;gap:10px}
+.topic{display:flex;justify-content:space-between;align-items:center;text-align:left;background:var(--card);padding:14px 16px;border-radius:16px;width:100%}
+.topic h3{font-size:17px}
+.pill{font-size:13px;font-weight:800;padding:4px 10px;border-radius:999px;background:var(--priS);color:var(--pri);flex:none}
+.rules{background:var(--card);border-radius:18px;padding:16px 18px}
+.rules li{margin:6px 0}
+.rules code{background:var(--priS);color:var(--pri);border-radius:5px;padding:1px 5px;font-family:inherit;font-weight:700}
+.tip{margin-top:12px;border-left:4px solid var(--acc);padding:6px 12px;font-size:15px}
+.boxes{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;align-items:end;height:140px;margin:12px 0 4px}
+.boxes div{background:var(--pri);border-radius:8px 8px 0 0;position:relative;min-height:4px}
+.boxes div:first-child{background:var(--line)}
+.boxes span{position:absolute;top:-20px;left:0;right:0;text-align:center;font-size:12.5px;font-weight:800}
+.blab{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;font-size:11.5px;text-align:center;color:var(--mut)}
+.kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kpi div{background:var(--card);border-radius:16px;padding:12px}
+.kpi b{display:block;font-size:28px;font-weight:800;color:var(--pri);line-height:1.1}
+.kpi span{font-size:12.5px;color:var(--mut)}
+.grow{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3em;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.danger{background:none;border:1px solid var(--bad);color:var(--bad);font-weight:700}
+.search{width:100%;font:inherit;font-size:16px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);margin:10px 0}
+.wl{display:grid;gap:6px;margin-top:8px}
+.wl div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) auto;gap:8px;padding:10px 12px;background:var(--card);border-radius:12px;font-size:14.5px;align-items:center}
+.wl b{font-weight:800}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--line)}
+</style>
+
+<script>
+/* ===== KELİMELER: kelime|Türkçe|eş anlamlılar|örnek cümle ===== */
+const RAW={
+v:`abandon|terk etmek, vazgeçmek|give up, desert|Many farmers had to abandon their land during the long drought.
+accelerate|hızlandırmak|speed up, hasten|Rising temperatures may accelerate the melting of polar ice.
+accommodate|barındırmak; uyum sağlamak|house, adapt|The new hospital will accommodate up to 500 patients.
+accumulate|birikmek, biriktirmek|gather, amass|Toxic chemicals can accumulate in the tissues of fish.
+acknowledge|kabul etmek, onaylamak|admit, recognize|Scientists now acknowledge that the earlier model was flawed.
+acquire|edinmek, kazanmak|obtain, gain|Children acquire language skills remarkably quickly.
+adopt|benimsemek; evlat edinmek|embrace, take up|Many countries decided to adopt stricter emission standards.
+advocate|savunmak, desteklemek|support, champion|Some economists advocate higher taxes on sugary drinks.
+alleviate|hafifletmek|relieve, ease|The new drug may alleviate symptoms of chronic pain.
+alter|değiştirmek|change, modify|Even small mutations can alter the function of a protein.
+anticipate|beklemek, öngörmek|expect, foresee|Researchers did not anticipate such a strong reaction.
+assert|iddia etmek, ileri sürmek|claim, maintain|The author tries to assert that inequality harms growth.
+assess|değerlendirmek|evaluate, appraise|Teachers need reliable tools to assess student progress.
+attain|ulaşmak, elde etmek|achieve, reach|Few athletes ever attain that level of performance.
+attribute|atfetmek, -e bağlamak|ascribe, credit|Experts attribute the decline to habitat loss.
+boost|artırmak, desteklemek|increase, enhance|Regular exercise can boost the immune system.
+cease|sona ermek, durdurmak|stop, end|The factory will cease production next month.
+claim|iddia etmek|assert, allege|Some critics claim that the results were exaggerated.
+collapse|çökmek|fall down, break down|The old bridge could collapse under heavy traffic.
+compensate|telafi etmek, tazmin etmek|make up for, offset|Nothing can compensate for the loss of a natural habitat.
+comprise|içermek, -den oluşmak|consist of, include|Women comprise nearly half of the workforce.
+conceal|gizlemek|hide, cover up|Some animals use colour to conceal themselves from predators.
+concentrate|yoğunlaşmak|focus, centre|Students find it hard to concentrate in noisy rooms.
+conduct|yürütmek, yapmak|carry out, perform|The team plans to conduct a series of experiments.
+confirm|doğrulamak|verify, corroborate|Further tests are needed to confirm the diagnosis.
+consume|tüketmek|use up, eat|Developed nations consume most of the world's energy.
+contribute|katkıda bulunmak|add to, play a part in|Air pollution may contribute to heart disease.
+convey|iletmek, aktarmak|communicate, transmit|Facial expressions convey emotions across cultures.
+cope|başa çıkmak|deal with, manage|Many patients struggle to cope with chronic stress.
+curb|dizginlemek, frenlemek|restrain, limit|The government introduced measures to curb inflation.
+decline|azalmak; reddetmek|decrease, refuse|Bee populations continue to decline worldwide.
+deem|saymak, addetmek|consider, regard|The committee may deem the proposal unacceptable.
+demonstrate|göstermek, kanıtlamak|show, prove|The study aims to demonstrate a link between sleep and memory.
+deplete|tüketmek, azaltmak|exhaust, drain|Overfishing can deplete marine stocks within a few decades.
+deprive|yoksun bırakmak|deny, strip|Wars deprive millions of children of education.
+derive|türemek, elde etmek|obtain, originate|Many modern medicines derive from plants.
+deteriorate|kötüleşmek|worsen, degenerate|Without treatment, the patient's condition will deteriorate.
+determine|belirlemek|decide, establish|Genes partly determine our height.
+diminish|azalmak, azaltmak|reduce, lessen|The effect of the drug may diminish over time.
+disclose|açığa vurmak|reveal, divulge|Companies must disclose their financial risks.
+discard|atmak, ıskartaya çıkarmak|throw away, dispose of|Consumers discard millions of phones each year.
+disrupt|bozmak, aksatmak|disturb, interrupt|Night shifts can disrupt the body's natural rhythm.
+eliminate|ortadan kaldırmak|remove, eradicate|The campaign aims to eliminate malaria by 2030.
+emerge|ortaya çıkmak|appear, arise|New viruses continue to emerge in densely populated areas.
+encounter|karşılaşmak|come across, face|Explorers often encounter unexpected dangers.
+endure|dayanmak, katlanmak|bear, withstand|Desert plants can endure extreme heat.
+enhance|geliştirmek, artırmak|improve, boost|Music may enhance concentration during study.
+ensure|sağlamak, garanti etmek|guarantee, make sure|Regular checks ensure that the machines work safely.
+establish|kurmak; tespit etmek|found, set up|The university decided to establish a new research centre.
+evaluate|değerlendirmek|assess, appraise|Experts will evaluate the impact of the new law.
+evolve|evrimleşmek, gelişmek|develop, progress|Languages evolve constantly as societies change.
+exceed|aşmak|surpass, go beyond|Costs may exceed the original budget.
+exhibit|sergilemek, göstermek|display, show|Some patients exhibit no symptoms at all.
+expand|genişlemek|enlarge, extend|The company plans to expand into Asian markets.
+exploit|sömürmek; yararlanmak|take advantage of, utilize|Bacteria can exploit weaknesses in the immune system.
+facilitate|kolaylaştırmak|ease, enable|Technology can facilitate communication between doctors.
+foster|teşvik etmek, beslemek|encourage, nurture|Schools should foster creativity in children.
+generate|üretmek, oluşturmak|produce, create|Wind turbines generate clean electricity.
+hinder|engellemek|hamper, impede|Poor infrastructure may hinder economic growth.
+identify|belirlemek, tanımlamak|recognize, detect|Researchers managed to identify the gene responsible.
+impair|bozmak, zayıflatmak|damage, weaken|Lack of sleep can impair judgement.
+implement|uygulamak, hayata geçirmek|carry out, execute|The government failed to implement the reforms.
+imply|ima etmek|suggest, insinuate|The findings imply that diet affects mood.
+impose|dayatmak, uygulamak|enforce, inflict|Several countries decided to impose trade sanctions.
+indicate|göstermek, işaret etmek|show, signal|Recent surveys indicate a rise in unemployment.
+induce|yol açmak, teşvik etmek|cause, bring about|Certain drugs can induce sleep.
+inhibit|engellemek, baskılamak|restrain, suppress|Some compounds inhibit the growth of cancer cells.
+initiate|başlatmak|begin, launch|The ministry will initiate a nationwide vaccination programme.
+interfere|karışmak, engel olmak|intervene, obstruct|Noise can interfere with children's learning.
+interpret|yorumlamak|explain, construe|It is difficult to interpret the ancient text.
+investigate|araştırmak|examine, look into|Police continue to investigate the cause of the fire.
+maintain|sürdürmek, korumak; iddia etmek|preserve, keep|It is hard to maintain a healthy diet while travelling.
+mitigate|hafifletmek|lessen, alleviate|Planting trees can mitigate the effects of climate change.
+modify|değiştirmek|alter, adjust|Scientists can now modify genes with great precision.
+monitor|izlemek|observe, track|Nurses monitor patients' heart rates continuously.
+neglect|ihmal etmek|ignore, overlook|Parents should not neglect their children's emotional needs.
+obtain|elde etmek|acquire, gain|It is difficult to obtain reliable data from war zones.
+occur|meydana gelmek|happen, take place|Earthquakes occur frequently along fault lines.
+overcome|üstesinden gelmek|surmount, defeat|The team worked hard to overcome technical problems.
+persist|sürmek; ısrar etmek|continue, last|Symptoms may persist for several weeks.
+pose|oluşturmak (tehdit, risk)|present, constitute|Plastic waste continues to pose a serious threat to marine life.
+precede|önce gelmek|come before, predate|Heavy rains usually precede the floods.
+predict|tahmin etmek|forecast, foresee|It is impossible to predict earthquakes accurately.
+preserve|korumak|protect, conserve|Museums try to preserve cultural heritage.
+prevail|hüküm sürmek; galip gelmek|predominate, triumph|Traditional values still prevail in rural areas.
+prevent|önlemek|stop, avert|Vaccines prevent many deadly diseases.
+prohibit|yasaklamak|ban, forbid|Many cities prohibit smoking in public places.
+promote|teşvik etmek; terfi ettirmek|encourage, advance|The campaign aims to promote healthy eating.
+pursue|peşinden gitmek, sürdürmek|follow, seek|She decided to pursue a career in medicine.
+reinforce|güçlendirmek|strengthen, bolster|Repetition helps reinforce new vocabulary.
+reject|reddetmek|refuse, turn down|The committee may reject the proposal.
+release|serbest bırakmak, salmak|discharge, emit|Volcanoes release huge amounts of gas.
+rely|güvenmek, bağımlı olmak|depend, count on|Many farmers rely on seasonal rains.
+remain|kalmak|stay, continue|Many questions remain unanswered.
+replace|yerini almak|substitute, supersede|Robots may replace many factory workers.
+require|gerektirmek|need, demand|Most jobs now require computer skills.
+resemble|benzemek|look like, be similar to|Some insects resemble leaves.
+restore|onarmak, eski haline getirmek|repair, renovate|Experts are working to restore the damaged painting.
+restrict|kısıtlamak|limit, confine|The new rules restrict the use of pesticides.
+retain|elde tutmak, korumak|keep, hold|Clay soils retain water well.
+reveal|ortaya çıkarmak|disclose, uncover|The survey may reveal surprising trends.
+sustain|sürdürmek, desteklemek|maintain, support|The planet cannot sustain such rapid population growth.
+threaten|tehdit etmek|endanger, menace|Rising sea levels threaten coastal cities.
+transform|dönüştürmek|convert, change|The internet continues to transform the way we work.
+undergo|geçirmek, maruz kalmak|experience, go through|Patients must undergo several tests before surgery.
+undermine|baltalamak, zayıflatmak|weaken, sabotage|Corruption can undermine public trust.
+utilize|kullanmak, yararlanmak|use, employ|Plants utilize sunlight to make food.
+vary|değişmek, farklılık göstermek|differ, fluctuate|Symptoms vary from person to person.
+yield|vermek, sağlamak; boyun eğmek|produce, generate|The new method may yield better results.
+emphasize|vurgulamak|stress, highlight|The report tries to emphasize the role of education.
+abolish|kaldırmak (yasa, kural)|eradicate, do away with|Many countries decided to abolish the death penalty.
+comply|uymak|obey, conform|All companies must comply with safety regulations.
+detect|tespit etmek|discover, notice|Modern scanners can detect tumours at an early stage.
+discern|ayırt etmek, sezmek|perceive, make out|It is hard to discern any pattern in the data.
+distinguish|ayırt etmek|differentiate, tell apart|Babies can distinguish their mother's voice.
+enable|mümkün kılmak|allow, permit|Satellites enable scientists to track storms.
+fluctuate|dalgalanmak|oscillate, swing|Oil prices tend to fluctuate sharply.
+highlight|vurgulamak|underline, spotlight|The study tries to highlight the risks of obesity.
+integrate|bütünleştirmek|combine, incorporate|Schools try to integrate refugee children into classes.
+manipulate|manipüle etmek, idare etmek|control, handle|Advertisers often manipulate consumers' emotions.
+perceive|algılamak|notice, see|People perceive risk differently.
+retrieve|geri almak, erişmek|recover, regain|Older adults may retrieve memories more slowly.
+spread|yayılmak|disseminate, circulate|Misinformation can spread quickly online.
+trigger|tetiklemek|cause, set off|Stress can trigger migraine attacks.
+exacerbate|kötüleştirmek|worsen, aggravate|Smoking can exacerbate asthma.
+diverge|ayrılmak, farklılaşmak|deviate, split|The two species began to diverge millions of years ago.
+speculate|tahmin yürütmek|guess, conjecture|Historians speculate that the city was abandoned after a plague.
+outweigh|ağır basmak|override, exceed|The benefits of vaccination far outweigh the risks.`,
+n:`approach|yaklaşım|method, technique|A new approach to teaching mathematics has been proposed.
+assumption|varsayım|presumption, hypothesis|The theory is based on a false assumption.
+attempt|girişim, deneme|effort, try|Their first attempt to climb the mountain failed.
+awareness|farkındalık|consciousness, knowledge|The campaign raised public awareness of the disease.
+burden|yük|load, encumbrance|Chronic illness places a heavy burden on families.
+capacity|kapasite, yeti|ability, capability|The human brain has an enormous capacity for learning.
+consequence|sonuç|result, outcome|Hearing loss can be a consequence of loud music.
+constraint|kısıtlama|limitation, restriction|Lack of funding is a major constraint on research.
+controversy|tartışma|dispute, debate|The new law caused considerable controversy.
+crisis|kriz|emergency, disaster|The country faced a severe economic crisis.
+deficiency|eksiklik|lack, insufficiency|Vitamin D deficiency is common in northern countries.
+disorder|bozukluk, rahatsızlık|illness, disease|Anxiety is the most common mental disorder.
+diversity|çeşitlilik|variety, range|The rainforest is famous for its biological diversity.
+emission|salınım, emisyon|discharge, release|The plant cut its carbon dioxide emission by half.
+evidence|kanıt|proof, sign|There is little evidence that the drug works.
+extent|derece, kapsam|degree, scope|It is unclear to what extent diet affects intelligence.
+feature|özellik|characteristic, aspect|A key feature of the design is its simplicity.
+framework|çerçeve|structure, system|The study provides a framework for future research.
+hazard|tehlike|danger, peril|Old wiring is a serious fire hazard.
+impact|etki|effect, influence|Social media has a strong impact on teenagers.
+incentive|teşvik|motivation, stimulus|Tax cuts offer an incentive to invest.
+inequality|eşitsizlik|disparity, imbalance|Income inequality has grown in many countries.
+insight|içgörü, kavrayış|understanding, perception|The research offers new insight into how memory works.
+outcome|sonuç|result, upshot|The outcome of the experiment surprised everyone.
+phenomenon|olgu, fenomen|occurrence, event|Global warming is a complex phenomenon.
+policy|politika|strategy, plan|The government changed its immigration policy.
+prerequisite|ön koşul|requirement, precondition|Good health is a prerequisite for success at work.
+prevalence|yaygınlık|frequency, commonness|The prevalence of obesity among children is rising.
+property|özellik; mülk|quality, attribute|Water has the property of expanding when it freezes.
+range|aralık, yelpaze|variety, assortment|The shop sells a wide range of products.
+scarcity|kıtlık|shortage, dearth|Water scarcity affects billions of people.
+shortage|eksiklik, kıtlık|lack, deficit|There is a shortage of nurses in rural areas.
+significance|önem|importance, meaning|Historians debate the significance of the treaty.
+strategy|strateji|plan, tactic|The company needs a new marketing strategy.
+threat|tehdit|danger, risk|Climate change is a threat to food security.
+tendency|eğilim|inclination, propensity|There is a tendency to overestimate risks.
+trait|özellik|characteristic, feature|Curiosity is a common trait among scientists.
+trend|eğilim, akım|tendency, pattern|The trend towards online shopping continues.
+breakthrough|çığır açan buluş|discovery, advance|The vaccine was a major medical breakthrough.
+drawback|dezavantaj|disadvantage, downside|The main drawback of solar power is its cost.
+outbreak|salgın, patlak verme|epidemic, eruption|An outbreak of cholera was reported in the region.
+obstacle|engel|barrier, hindrance|Language is often an obstacle for immigrants.
+perspective|bakış açısı|viewpoint, outlook|The book offers a fresh perspective on history.
+precaution|önlem|safeguard, measure|Wearing a mask is a simple precaution.
+remedy|çare, ilaç|cure, solution|Honey is a traditional remedy for coughs.
+sequence|sıra, dizi|order, series|Scientists decoded the genetic sequence of the virus.
+substance|madde|material, matter|Lead is a toxic substance.
+symptom|belirti|sign, indication|Fever is a common symptom of infection.
+welfare|refah|well-being, prosperity|The new law protects the welfare of animals.
+dispute|anlaşmazlık|conflict, quarrel|The border dispute lasted for decades.
+consensus|fikir birliği|agreement, accord|There is a broad consensus among climate scientists.
+venture|girişim (riskli)|enterprise, undertaking|The joint venture between the two firms failed.
+compound|bileşik|mixture, composite|Water is a compound of hydrogen and oxygen.
+legislation|mevzuat, yasa|law, regulation|New legislation protects consumers' data.
+famine|kıtlık, açlık|starvation, hunger|The famine killed thousands of people.
+ancestor|ata|forefather, predecessor|Humans and chimpanzees share a common ancestor.
+habitat|yaşam alanı|environment, home|Deforestation destroys the habitat of many animals.
+species|tür|kind, breed|The giant panda is an endangered species.
+contamination|kirlenme, bulaşma|pollution, infection|Contamination of drinking water can cause disease.`,
+adj:`abundant|bol|plentiful, ample|Fish were once abundant in this river.
+accurate|doğru, kesin|precise, exact|Accurate measurements are essential in chemistry.
+adequate|yeterli|sufficient, enough|Many schools lack adequate funding.
+adverse|olumsuz, ters|negative, harmful|The drug has few adverse effects.
+ambiguous|belirsiz, iki anlamlı|unclear, equivocal|The wording of the contract is ambiguous.
+apparent|açık; görünürdeki|obvious, evident|It soon became apparent that the plan would fail.
+appropriate|uygun|suitable, proper|Choose an appropriate title for the essay.
+arbitrary|keyfi|random, capricious|The rules seemed arbitrary to the students.
+comprehensive|kapsamlı|thorough, extensive|The report provides a comprehensive analysis.
+considerable|hatırı sayılır|substantial, sizeable|The project requires considerable investment.
+crucial|çok önemli|vital, critical|Sleep is crucial for brain development.
+detrimental|zararlı|harmful, damaging|Too much sugar is detrimental to health.
+distinct|belirgin, farklı|different, separate|The two languages are quite distinct.
+diverse|çeşitli|varied, assorted|London has a diverse population.
+efficient|verimli|effective, productive|LED bulbs are more efficient than old lamps.
+essential|gerekli, temel|vital, fundamental|Water is essential for life.
+excessive|aşırı|extreme, undue|Excessive drinking damages the liver.
+feasible|uygulanabilir|possible, viable|The plan is technically feasible but expensive.
+fragile|kırılgan|delicate, frail|Coral reefs are fragile ecosystems.
+hostile|düşmanca|unfriendly, aggressive|The explorers met a hostile tribe.
+inevitable|kaçınılmaz|unavoidable, certain|Some changes in climate now seem inevitable.
+inherent|doğasında olan|intrinsic, innate|Every investment carries an inherent risk.
+initial|ilk, başlangıç|first, early|Initial results look promising.
+intense|yoğun|strong, fierce|The athletes underwent intense training.
+legitimate|meşru|lawful, valid|Voters questioned whether the election was legitimate.
+mandatory|zorunlu|compulsory, obligatory|Vaccination is mandatory in some countries.
+massive|devasa|huge, colossal|The earthquake caused massive damage.
+moderate|ılımlı, orta|average, reasonable|Moderate exercise is good for the heart.
+notable|kayda değer|noteworthy, marked|There has been a notable increase in sales.
+obvious|açık, belli|clear, plain|The answer seemed obvious to everyone.
+plausible|akla yatkın|reasonable, credible|The theory offers a plausible explanation.
+precise|kesin, tam|exact, specific|We need precise data to draw conclusions.
+predominant|baskın|main, dominant|English is the predominant language of science.
+profound|derin|deep, far-reaching|The war had a profound effect on the region.
+prominent|önde gelen, belirgin|famous, leading|She is a prominent figure in modern physics.
+rapid|hızlı|fast, quick|The city has seen rapid growth.
+relevant|ilgili|related, pertinent|Only relevant studies were included.
+reluctant|isteksiz|unwilling, hesitant|Many patients are reluctant to take medication.
+remarkable|dikkate değer|extraordinary, striking|The recovery was remarkable.
+scarce|kıt|rare, insufficient|Food became scarce during the war.
+severe|şiddetli, ciddi|serious, harsh|The region suffered a severe drought.
+significant|önemli, anlamlı|important, meaningful|There was no significant difference between the groups.
+subsequent|sonraki|following, later|Subsequent studies confirmed the findings.
+substantial|önemli miktarda|large, ample|A substantial number of species are at risk.
+sufficient|yeterli|enough, satisfactory|There is not sufficient evidence to convict him.
+susceptible|yatkın, hassas|vulnerable, liable|Children are more susceptible to infections.
+sustainable|sürdürülebilir|renewable, maintainable|We need sustainable sources of energy.
+tremendous|muazzam|huge, enormous|The internet has had a tremendous influence on society.
+vague|belirsiz|unclear, hazy|His instructions were rather vague.
+viable|uygulanabilir, yaşayabilir|workable, practicable|Solar energy is a viable alternative to coal.
+vital|hayati|essential, indispensable|The liver performs vital functions.
+vulnerable|savunmasız|exposed, defenceless|The elderly are vulnerable to heat waves.
+widespread|yaygın|common, extensive|The use of smartphones is now widespread.
+prone|eğilimli, yatkın|inclined, apt|This area is prone to flooding.
+consistent|tutarlı|steady, compatible|The results are consistent with earlier studies.
+reliable|güvenilir|dependable, trustworthy|We need a reliable source of information.
+obsolete|modası geçmiş|outdated, out of date|Many skills become obsolete in a few years.
+unprecedented|eşi görülmemiş|unparalleled, unheard-of|The pandemic caused unprecedented disruption.
+contemporary|çağdaş|modern, current|The museum shows contemporary art.
+ultimate|nihai|final, eventual|The ultimate goal is to eradicate the disease.
+toxic|zehirli|poisonous, noxious|Some mushrooms are highly toxic.`,
+adv:`accordingly|buna göre; bu yüzden|correspondingly, appropriately|The rules changed, and we adjusted our plans accordingly.
+approximately|yaklaşık|roughly, about|The journey takes approximately three hours.
+considerably|önemli ölçüde|substantially, markedly|Prices have risen considerably.
+deliberately|kasıtlı olarak|intentionally, on purpose|The fire was started deliberately.
+eventually|sonunda|finally, in the end|The patient eventually recovered.
+gradually|yavaş yavaş|slowly, steadily|The ice gradually melted.
+hardly|neredeyse hiç|barely, scarcely|There is hardly any water left.
+inevitably|kaçınılmaz olarak|unavoidably, necessarily|Prices will inevitably rise.
+merely|sadece|only, simply|The report is merely a first draft.
+predominantly|ağırlıklı olarak|mainly, mostly|The population is predominantly young.
+presumably|muhtemelen|probably, supposedly|The letter was presumably written in 1850.
+primarily|öncelikle, esasen|chiefly, principally|The disease primarily affects older adults.
+readily|kolayca; isteyerek|easily, willingly|This information is readily available online.
+relatively|nispeten|comparatively, fairly|The test is relatively simple.
+roughly|kabaca, yaklaşık|approximately, around|Roughly half of the participants dropped out.
+scarcely|ancak, güçbela|barely, hardly ever|We could scarcely believe the results.
+seemingly|görünüşe göre|apparently, ostensibly|The seemingly simple task proved difficult.
+significantly|önemli ölçüde|notably, meaningfully|Smoking significantly increases the risk of cancer.
+simultaneously|aynı anda|concurrently, at the same time|The two events happened simultaneously.
+steadily|istikrarlı şekilde|constantly, consistently|Sales have grown steadily.
+subsequently|daha sonra|later, afterwards|He was arrested and subsequently released.
+thoroughly|iyice, baştan sona|completely, carefully|The samples were thoroughly examined.
+ultimately|nihayetinde|eventually, at last|Ultimately, the decision is yours.
+virtually|neredeyse|almost, nearly|The disease has been virtually eliminated.
+widely|yaygın olarak|extensively, broadly|English is widely spoken in Europe.
+increasingly|giderek|progressively, more and more|Cyber attacks are becoming increasingly common.
+rarely|nadiren|seldom, infrequently|The species is rarely seen in the wild.
+largely|büyük ölçüde|mostly, to a great extent|The project was largely successful.
+initially|başlangıçta|at first, originally|Initially, the drug seemed effective.
+effectively|etkili bir şekilde|efficiently, successfully|The new policy effectively reduced crime.`,
+phr:`account for|açıklamak; (oran) oluşturmak|explain, constitute|Women account for 60% of university graduates.
+bring about|yol açmak, neden olmak|cause, lead to|The internet has helped bring about major social change.
+carry out|yürütmek, gerçekleştirmek|conduct, perform|The researchers decided to carry out a second study.
+come up with|bulmak, ortaya atmak|devise, think of|Engineers had to come up with a new design.
+cut down on|azaltmak|reduce, decrease|Doctors advise patients to cut down on salt.
+deal with|ilgilenmek, başa çıkmak|handle, tackle|Governments must deal with rising unemployment.
+do away with|ortadan kaldırmak|abolish, get rid of|Many schools want to do away with exams.
+figure out|anlamak, çözmek|understand, work out|Scientists are trying to figure out how the brain stores memories.
+give up|vazgeçmek, bırakmak|quit, abandon|It is hard to give up smoking.
+keep up with|ayak uydurmak|keep pace with, stay level with|Small firms struggle to keep up with technological change.
+lead to|yol açmak|cause, result in|Poor diet can lead to heart disease.
+look into|incelemek|investigate, examine|The committee will look into the complaints.
+make up|oluşturmak; uydurmak|constitute, form|Children make up a third of the population.
+point out|belirtmek, işaret etmek|indicate, mention|Critics point out that the study was small.
+put off|ertelemek|postpone, delay|Never put off until tomorrow what you can do today.
+rule out|olasılık dışı bırakmak|exclude, eliminate|Doctors cannot rule out a viral infection.
+set up|kurmak|establish, found|The charity was set up in 1995.
+stem from|-den kaynaklanmak|originate from, arise from|Many conflicts stem from economic inequality.
+result in|ile sonuçlanmak|lead to, cause|Deforestation can result in soil erosion.
+take over|devralmak, kontrolü ele almak|assume control of, acquire|A larger company plans to take over the firm.
+turn down|reddetmek|reject, refuse|She decided to turn down the job offer.
+wipe out|yok etmek|destroy, eradicate|An asteroid may have helped wipe out the dinosaurs.
+give rise to|yol açmak, doğurmak|cause, produce|Industrialization helped give rise to large cities.
+break down|bozulmak; parçalamak|decompose, fail|Enzymes break down food in the stomach.
+come across|rastlamak|encounter, find by chance|You may come across unfamiliar words in the text.
+run out of|tükenmek, bitmek|use up, exhaust|The world may run out of fresh water.
+draw on|yararlanmak|use, make use of|The author tries to draw on his own experience.
+consist of|-den oluşmak|comprise, be made up of|The committee will consist of five experts.
+get rid of|kurtulmak|eliminate, dispose of|It is difficult to get rid of plastic waste.
+take into account|hesaba katmak|consider, allow for|Planners must take into account future population growth.`,
+conj:`although|-e rağmen (+ cümle)|though, even though|Although the test was difficult, most students passed.
+despite|-e rağmen (+ isim)|in spite of, notwithstanding|Despite the rain, the match continued.
+whereas|oysa, -iken|while, but|Some birds migrate, whereas others stay all year.
+however|ancak, fakat|nonetheless, yet|The drug is effective; however, it is expensive.
+therefore|bu nedenle|thus, hence|The sample was small; therefore, the results are uncertain.
+moreover|üstelik|furthermore, in addition|The plan is cheap; moreover, it is easy to implement.
+nevertheless|yine de|nonetheless, even so|The task was hard; nevertheless, they finished on time.
+unless|-medikçe, -mezse|if not, except if|Unless we act now, many species will disappear.
+provided that|şartıyla|as long as, on condition that|You can borrow the book provided that you return it next week.
+as long as|-dığı sürece|so long as, on condition that|Plants grow well as long as they get enough light.
+in case|ihtimaline karşı|as a precaution, lest|Take an umbrella in case it rains.
+so that|-sın diye|in order that|Speak clearly so that everyone can hear you.
+even if|-se bile|regardless of whether|Even if the plan works, it will take years.
+whether|-ip -mediği|if|It is unclear whether the drug is safe.
+as soon as|-ir -mez|immediately after, the moment|Call me as soon as you arrive.
+by the time|-dığında (çoktan)|before, when|By the time the ambulance arrived, he had died.
+in spite of|-e rağmen (+ isim)|regardless of, despite|In spite of the cost, the project went ahead.
+due to|nedeniyle (+ isim)|owing to, because of|The flight was cancelled due to bad weather.
+owing to|yüzünden (+ isim)|on account of, thanks to|Owing to the strike, trains were delayed.
+in addition to|-e ek olarak|besides, apart from|In addition to his salary, he gets a bonus.
+instead of|yerine|in place of|Use honey instead of sugar.
+rather than|-den ziyade|instead of, in preference to|Many people now rent rather than buy homes.
+as well as|yanı sıra|along with, together with|The drug reduces pain as well as fever.
+thus|böylece, bu yüzden|so, accordingly|Prices rose; thus, demand fell.
+hence|bu nedenle|for this reason, therefore|The roads were icy, hence the delay.
+consequently|sonuç olarak|as a result, as a consequence|He missed the bus and consequently arrived late.
+in contrast|aksine, buna karşın|conversely, by contrast|Wealthy nations are ageing; in contrast, many African nations are young.
+on the other hand|öte yandan|alternatively, then again|Cars are convenient; on the other hand, they pollute the air.
+likewise|aynı şekilde|similarly, in the same way|Sugar is harmful; likewise, salt should be limited.
+in other words|başka bir deyişle|that is to say, namely|The species is endemic; in other words, it lives nowhere else.
+for instance|örneğin|for example, such as|Some fruits, for instance oranges, are rich in vitamin C.
+regardless of|-e bakmaksızın|irrespective of, no matter|The law applies to everyone regardless of age.
+in terms of|açısından|regarding, with respect to|The country is rich in terms of natural resources.
+whereby|ki bununla, vasıtasıyla|by which, through which|They set up a system whereby workers share profits.
+once|-ir -mez; bir kez|when, after|Once the ice melts, sea levels will rise.
+since|-den beri; -diği için|because, as|Since the data are incomplete, no conclusion can be drawn.
+so as to|-mek için|in order to|He left early so as to catch the train.
+notwithstanding|-e rağmen|in spite of, all the same|Notwithstanding the risks, they went ahead.
+as though|sanki|as if|He talked as though he knew everything.
+only if|ancak ... ise|solely on condition that|The drug works only if it is taken daily.`};
+const POS={v:'Fiil',n:'İsim',adj:'Sıfat',adv:'Zarf',phr:'Phrasal verb',conj:'Bağlaç'};
+const W=[];for(const p in RAW)for(const l of RAW[p].trim().split('\n')){const[w,tr,syn,ex]=l.split('|');W.push({w,p,tr,syn:syn.split(',').map(s=>s.trim()),ex})}
+</script>
+
+<script>
+/* ===== GRAMER ===== */
+const G=[
+{id:'tenses',t:'Zamanlar (Tenses)',rules:[
+'<code>since / for</code>, <code>so far</code>, <code>recently</code>, <code>over the last …</code> → Present Perfect (<code>have/has V3</code>).',
+'<code>By the time + Past</code>, <code>by the end of + geçmiş</code> → Past Perfect (<code>had V3</code>).',
+'<code>By + gelecek zaman</code> (by 2050) → Future Perfect (<code>will have V3</code>).',
+'Geçmişte süren eylem + araya giren kısa eylem: <code>While … was/were V-ing, … V2</code>.',
+'Süreç vurgusu: <code>have been V-ing</code> (hâlâ devam ediyor).'],
+tip:'YDS’de önce zaman ifadesini bul (since, by, when, while). Cümledeki diğer fiilin zamanı da büyük ipucudur: Past + Past Perfect, Present + Present Perfect birlikte gelir.',
+qs:[['By the end of the 19th century, scientists ---- that many diseases were caused by microorganisms.',['had discovered','have discovered','discover','will discover','are discovering'],'“By the end of the 19th century” geçmişteki bir noktadan önce tamamlanan eylemi gösterir → had discovered.'],
+['Since the industrial revolution began, global temperatures ---- by about 1.1°C.',['have risen','rose','had risen','were rising','rise'],'“Since + geçmiş başlangıç” → Present Perfect: have risen.'],
+['While the researchers ---- the samples, a fire broke out in the laboratory.',['were analysing','analysed','have analysed','had analysed','analyse'],'Geçmişte süren eylem (While) + araya giren olay (broke out) → Past Continuous.'],
+['By 2050, the world’s population ---- nearly 10 billion.',['will have reached','reaches','has reached','had reached','reached'],'“By + gelecek tarih” → Future Perfect: will have reached.'],
+['Archaeologists ---- the site for over a decade, but they ---- the main temple yet.',['have been excavating / haven’t found','excavated / didn’t find','had excavated / don’t find','are excavating / hadn’t found','will excavate / won’t find'],'“for over a decade” + hâlâ süren kazı, “yet” → have been excavating / haven’t found.']]},
+{id:'modals',t:'Modallar (Modals)',rules:[
+'Geçmişe dair güçlü çıkarım: <code>must have V3</code> (kesin öyle olmalı).',
+'Geçmişe dair olasılık: <code>may / might / could have V3</code>.',
+'Geçmişte yapılmalıydı ama yapılmadı (eleştiri): <code>should have V3</code>.',
+'Gereklilik yok: <code>needn’t / don’t have to</code>; yasak: <code>mustn’t</code>.',
+'Tavsiye: <code>should / ought to / had better</code>.'],
+tip:'Cümlede geçmişe dair bir ipucu varsa (ago, 3,000 years old, failed) modal + have V3 aranır.',
+qs:[['These ruins are 3,000 years old, so they ---- by the ancient Hittites.',['must have been built','should build','can build','had to build','need to be built'],'Kanıta dayalı güçlü geçmiş çıkarımı + edilgen → must have been built.'],
+['The experiment failed. The team ---- the equipment more carefully before starting.',['should have checked','must check','can check','has to check','might check'],'Geçmişte yapılmayan şey için eleştiri → should have checked.'],
+['Dinosaurs ---- by an asteroid impact, although some scientists believe volcanic activity was also involved.',['may have been wiped out','should be wiped out','had to wipe out','must wipe out','would wipe out'],'“although some scientists believe…” → kesin değil, olasılık: may have been wiped out.'],
+['Students ---- bring their own laptops; the university provides computers in every classroom.',['needn’t','mustn’t','must','should','had better'],'Bilgisayar zaten sağlanıyor → gerek yok: needn’t.'],
+['You ---- consult your doctor before taking this medication, as it can cause serious side effects.',['should','needn’t','might have','could have','mustn’t'],'Şimdiye/geleceğe dönük tavsiye → should.']]},
+{id:'passive',t:'Edilgen Yapı (Passive)',rules:[
+'Yapı: <code>be + V3</code>. Zaman, “be” ile gösterilir: is done, was done, has been done, had been done, will be done.',
+'Süreç: <code>is being V3</code>, <code>was being V3</code>.',
+'Genel kanı: <code>It is believed/thought/said that …</code> veya <code>X is believed to …</code>.',
+'Özne eylemi yapamıyorsa (bir buluş, bina, ilaç) edilgen seç.'],
+tip:'Boşluktan sonra nesne yoksa ve “by …” varsa neredeyse kesin edilgen.',
+qs:[['Penicillin ---- by Alexander Fleming in 1928.',['was discovered','discovered','has discovered','has been discovered','had discovered'],'Geçmişte belirli tarih (1928) + edilgen → was discovered.'],
+['A new vaccine is currently ---- in clinical trials.',['being tested','testing','tested by','to test','test'],'Şu anda süren edilgen eylem → is being tested.'],
+['More than 30 new species ---- in the Amazon since the survey began.',['have been identified','were identified','are identified','had identified','identify'],'“since” → Present Perfect + edilgen.'],
+['The bridge ---- by the time the floods hit the city.',['had been completed','has completed','is completed','completes','will be completed'],'“by the time + Past” → Past Perfect edilgen.'],
+['It ---- that the ancient city was destroyed by an earthquake.',['is believed','believes','has believed','believing','was believing'],'Genel kanı kalıbı: It is believed that …']]},
+{id:'if',t:'If Cümleleri ve Wish',rules:[
+'Type 1 (gerçek olasılık): <code>If + Present, will V1</code>. <code>Unless</code> = if not.',
+'Type 2 (şimdiki zamana dair hayali): <code>If + V2, would V1</code>.',
+'Type 3 (geçmişe dair hayali): <code>If + had V3, would/could have V3</code>.',
+'Devrik yapılar: <code>Had + özne + V3</code> (Type 3), <code>Were + özne</code> (Type 2), <code>Should + özne</code> (Type 1).',
+'Geçmişe pişmanlık: <code>wish + had V3</code>; şimdiye: <code>wish + V2</code>.'],
+tip:'Ana cümledeki fiile bak: “would have V3” görürsen if tarafı “had V3” olmalı.',
+qs:[['If the government ---- more in renewable energy, carbon emissions would fall considerably.',['invested','invests','had invested','will invest','has invested'],'Ana cümle “would fall” → Type 2: invested.'],
+['If the patient ---- to hospital earlier, doctors could have saved his life.',['had been taken','was taken','is taken','would be taken','has been taken'],'“could have saved” → Type 3: had been taken.'],
+['Unless ice sheets ---- melting, sea levels ---- dramatically.',['stop / will rise','stopped / rose','had stopped / would rise','will stop / rise','stop / rose'],'Unless = if not → Type 1: Present / will.'],
+['---- the necessary precautions been taken, the disaster could have been prevented.',['Had','If','Were','Should','Unless'],'If’siz devrik Type 3: Had + özne + V3.'],
+['Many scientists wish governments ---- their warnings about climate change decades ago.',['had taken','take','took','would take','have taken'],'Geçmişe (decades ago) dair pişmanlık → wish + had V3.']]},
+{id:'relative',t:'Sıfat Cümleleri (Relative Clauses)',rules:[
+'<code>who</code> kişi, <code>which</code> şey, <code>that</code> ikisi de (virgülden sonra <b>that</b> kullanılmaz).',
+'<code>whose</code> + isim: sahiplik (whose research, whose roots).',
+'<code>where</code> = in/at which (yer), <code>when</code> = in/on which (zaman).',
+'Kısaltma: etken → <code>V-ing</code>, edilgen → <code>V3</code> (the drug developed in 1990 = which was developed).'],
+tip:'Boşluktan sonra isim geliyorsa whose; tam bir cümle geliyorsa where/when/in which; eksik cümle geliyorsa who/which.',
+qs:[['Marie Curie, ---- research on radioactivity won her two Nobel Prizes, died in 1934.',['whose','who','which','that','whom'],'Boşluktan sonra isim (research) → sahiplik: whose.'],
+['The site ---- the ancient Olympic Games were held is in Greece.',['where','which','when','whose','who'],'Sonrası tam cümle + yer → where.'],
+['The drug ---- in the 1990s is still widely used today.',['developed','developing','was developed','which developed','to develop'],'Edilgen kısaltma: which was developed → developed.'],
+['1969 was the year ---- humans first walked on the Moon.',['in which','which','where','whose','that which'],'Zaman + tam cümle → in which (= when).'],
+['Bees, ---- pollinate about a third of our crops, are in decline.',['which','that','whose','where','what'],'Virgülden sonra that olmaz; hayvanlar için which.']]},
+{id:'noun',t:'İsim Cümleleri (Noun Clauses)',rules:[
+'<code>that</code>: bilinen bir gerçeği aktarır (show that, the fact that).',
+'<code>whether (or not)</code>: belirsizlik, iki seçenek (debate whether, unclear whether).',
+'Soru kelimeleri (<code>what, how, why, when</code>) + düz cümle: <code>how the pyramids were built</code>.',
+'<code>what</code> cümlede özne/nesne eksikliğini doldurur: what causes … (özne yok).'],
+tip:'Boşluktan sonraki cümlede özne ya da nesne eksikse “what”, tam ise “that / whether / how”.',
+qs:[['Scientists are still debating ---- the universe will continue to expand forever.',['whether','that','what','which','whose'],'Belirsizlik + tartışma → whether.'],
+['---- the pyramids were built remains a mystery to some extent.',['How','That','Which','What','Whose'],'Gizem olan şey yöntemdir → How.'],
+['The study shows ---- regular exercise reduces the risk of depression.',['that','what','whether','which','whose'],'Kanıtlanmış bilgi aktarımı, tam cümle → that.'],
+['Researchers want to know ---- causes bees to abandon their hives.',['what','that','whether','which of','how'],'Sonraki cümlenin öznesi eksik → what.'],
+['The fact ---- many antibiotics are losing their effectiveness worries doctors.',['that','which','what','whether','how'],'The fact that … kalıbı.']]},
+{id:'gerund',t:'Gerund ve Infinitive',rules:[
+'Sonrası <code>V-ing</code>: avoid, enjoy, consider, deny, risk, stop (bırakmak), keep, finish, involve.',
+'Sonrası <code>to V1</code>: decide, aim, plan, manage, fail, tend, seem, refuse, afford.',
+'Edat (in, on, of, to*) sonrası daima <code>V-ing</code>: interested in understanding, contribute to reducing.',
+'<code>too + sıfat + to V1</code>, <code>sıfat + enough + to V1</code>.'],
+tip:'“to” bir edat mı mastar mı? look forward to, be used to, contribute to, lead to → edattır, V-ing alır.',
+qs:[['Most people avoid ---- about their health problems.',['talking','to talk','talk','to be talked','talked'],'avoid + V-ing.'],
+['The government has decided ---- a new tax on plastic bags.',['to introduce','introducing','introduce','introduced','having introduced'],'decide + to V1.'],
+['Patients should stop ---- at least two weeks before surgery.',['smoking','to smoke','smoke','to be smoked','smoked'],'stop + V-ing = bir alışkanlığı bırakmak.'],
+['Scientists are interested in ---- how memories are formed.',['understanding','to understand','understand','understood','to be understood'],'Edat (in) + V-ing.'],
+['The data were too limited ---- any firm conclusions.',['to draw','drawing','draw','drawn','for drawing'],'too + sıfat + to V1.']]},
+{id:'linkers',t:'Bağlaçlar (Conjunctions)',rules:[
+'Zıtlık + cümle: <code>although, even though, whereas, while</code>; + isim: <code>despite, in spite of</code>.',
+'Neden + cümle: <code>because, since, as</code>; + isim: <code>due to, owing to, because of</code>.',
+'Sonuç (noktalı virgülden sonra): <code>therefore, thus, hence, consequently</code>.',
+'Şart: <code>unless, provided that, as long as, only if, in case</code>.',
+'Ekleme: <code>moreover, furthermore, in addition</code>; zıtlık (cümleler arası): <code>however, nevertheless</code>.'],
+tip:'Önce iki tarafın anlam ilişkisini bul (zıtlık mı, neden mi?), sonra yapıya bak (cümle mi, isim mi?). YDS’nin en çok puan getiren konusudur.',
+qs:[['---- the drug was effective in animals, it failed in human trials.',['Although','Because','Since','Unless','Once'],'Hayvanlarda etkili ↔ insanlarda başarısız: zıtlık + cümle → Although.'],
+['---- heavy rainfall, the harvest was better than expected.',['Despite','Although','Because','Even though','Whereas'],'Zıtlık + isim öbeği → Despite.'],
+['Some mammals hibernate in winter, ---- others remain active.',['whereas','so that','unless','because','in case'],'İki grubun karşılaştırılması → whereas.'],
+['The experiment was poorly designed; ----, its results cannot be trusted.',['therefore','however','nevertheless','whereas','although'],'Neden → sonuç: therefore.'],
+['You can join the study ---- you are over 18 and in good health.',['provided that','unless','even though','whereas','despite'],'Şart → provided that.']]},
+{id:'prep',t:'Edatlar (Prepositions)',rules:[
+'<code>associated with</code>, <code>depend on</code>, <code>result from</code> (kaynak), <code>result in</code> (sonuç).',
+'<code>susceptible / vulnerable / prone to</code>, <code>contribute to</code>, <code>lead to</code>.',
+'<code>consist of</code>, <code>be composed of</code>, <code>be aware of</code>, <code>deprive of</code>.',
+'<code>in terms of</code>, <code>with regard to</code>, <code>on behalf of</code>, <code>in response to</code>.'],
+tip:'Edatları kelimeyle birlikte ezberle: kartlardaki örnek cümleler bunun için yazıldı.',
+qs:[['Smoking is closely associated ---- lung cancer.',['with','to','for','on','of'],'associated with.'],
+['The success of the project depends largely ---- funding.',['on','from','with','in','at'],'depend on.'],
+['Many diseases result ---- poor hygiene.',['from','in','to','of','on'],'result from = -den kaynaklanmak (result in = ile sonuçlanmak).'],
+['Children are more susceptible ---- infections than adults.',['to','for','with','of','at'],'susceptible to.'],
+['The committee consists ---- twelve members.',['of','in','with','from','on'],'consist of.']]},
+{id:'compare',t:'Karşılaştırma ve Miktar',rules:[
+'<code>The + comparative …, the + comparative</code>: The more you read, the better you get.',
+'<code>as … as</code> eşitlik; <code>not as/so … as</code> eşitsizlik.',
+'<code>little / a little</code> sayılamayan; <code>few / a few</code> sayılabilen. “a”sız hâli olumsuz anlam (çok az).',
+'<code>neither</code> (ikisinden hiçbiri), <code>none</code> (üç ve fazlasından hiçbiri), <code>either</code> (ikisinden biri).'],
+tip:'Cümlenin genel tonu olumsuzsa “little / few”, olumluysa “a little / a few” seç.',
+qs:[['The more you practise, ---- you will become.',['the more fluent','more fluent','the most fluent','most fluent','as fluent'],'The + comparative, the + comparative.'],
+['Mercury is ---- planet to the Sun.',['the closest','closer','closest','the closer','as close'],'Grubun en’i → the + superlative.'],
+['There is ---- evidence to support the theory, so most scientists reject it.',['little','a few','few','many','a number of'],'evidence sayılamaz + olumsuz ton → little.'],
+['Electric cars are not ---- expensive ---- they used to be.',['as / as','more / than','so / that','such / as','too / to'],'not as … as.'],
+['---- of the two methods proved effective, so researchers tried a third.',['Neither','None','Either','Both','All'],'İki seçenekten hiçbiri → Neither.']]}
+];
+</script>
+
+<script>
+{
+const $=s=>document.querySelector(s),app=$('#app');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const today=()=>{const d=new Date();return Math.floor((d-d.getTimezoneOffset()*6e4)/864e5)};
+const INT=[0,1,3,7,14,30],NEWDAY=20,KEY='yds-koc-v1';
+let S={c:{},g:{},log:{},nd:{}};
+try{const x=JSON.parse(localStorage.getItem(KEY));if(x)S=Object.assign(S,x)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const card=w=>S.c[w]||{b:0,d:0};
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const re=w=>new RegExp('\\b'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','i');
+const mark=(ex,w)=>esc(ex).replace(re(esc(w)),m=>'<mark>'+m+'</mark>');
+const blank=(ex,w)=>esc(ex).replace(re(esc(w)),'<b>-----</b>');
+function logDay(){const t=today();S.log[t]=(S.log[t]||0)+1}
+function streak(){let t=today(),n=0;if(!S.log[t])t--;while(S.log[t]){n++;t--}return n}
+function learned(){return W.filter(x=>card(x.w).b>=4).length}
+function dueList(f){const t=today();return W.filter(x=>(f==='all'||x.p===f)&&card(x.w).b>0&&card(x.w).d<=t)}
+function hstats(){$('#hstats').innerHTML=`<span><b>${W.length}</b> kelime</span><span><b>${learned()}</b> öğrenildi</span><span><b>${dueList('all').length}</b> tekrar bekliyor</span><span><b>${streak()}</b> gün seri</span>`}
+function speak(t){try{const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function chips(cur,id){return `<div class="chips" id="${id}">`+[['all','Tümü'],...Object.entries(POS)].map(([k,v])=>`<button data-f="${k}" aria-pressed="${k===cur}">${v}</button>`).join('')+'</div>'}
+
+/* --- Kartlar --- */
+let F='all',Q=[],qi=0,flipped=false;
+function buildQueue(){const t=today(),due=shuffle(dueList(F));const newLeft=Math.max(0,NEWDAY-(S.nd[t]||0));const fresh=W.filter(x=>(F==='all'||x.p===F)&&!S.c[x.w]).slice(0,newLeft);Q=[...due,...fresh];qi=0}
+function vCards(){
+  if(!Q.length||qi>=Q.length)buildQueue();
+  const x=Q[qi];
+  let h=chips(F,'cf');
+  if(!x){h+=`<div class="qcard" style="text-align:center"><div class="score">✓</div><h2 style="margin:10px 0">Bugünlük bu kadar</h2><p class="mut">Tekrar zamanı gelen kart kalmadı ve günlük ${NEWDAY} yeni kelime hedefini tamamladın. Kelime testine geçebilir ya da yarın tekrar gelebilirsin.</p><button class="big" id="more">${NEWDAY} yeni kelime daha aç</button></div>`;app.innerHTML=h+wordList();bindChips();$('#more').onclick=()=>{S.nd[today()]=0;save();Q=[];vCards()};bindSearch();return}
+  const c=card(x.w),pct=Math.round(qi/Q.length*100);
+  h+=`<div class="row" style="justify-content:space-between;margin-top:12px"><span class="mut">${qi+1} / ${Q.length} · ${c.b?'Tekrar (kutu '+c.b+')':'Yeni kelime'}</span><span class="mut">${POS[x.p]}</span></div><div class="bar" style="margin-top:6px"><i style="width:${pct}%"></i></div>
+  <div class="flash"><div class="fin" id="fin" role="button" tabindex="0" aria-label="Kartı çevir">
+  <div class="face front"><button class="spk" id="spk" aria-label="Telaffuz">🔊</button><span class="tag">${POS[x.p]}</span><div class="w" style="margin-top:12px">${esc(x.w)}</div><div class="hint">Anlamını düşün, sonra çevirmek için dokun</div></div>
+  <div class="face back"><span class="tag">${esc(x.w)}</span><div class="tr">${esc(x.tr)}</div><div class="syn"><b>Eş anlam:</b> ${esc(x.syn.join(', '))}</div><div class="ex">${mark(x.ex,x.w)}</div></div>
+  </div></div>
+  <div class="grade" id="grade" style="visibility:hidden"><button class="g0" data-g="0">Bilmiyorum<small>tekrar göster</small></button><button class="g1" data-g="1">Zor<small>yarın</small></button><button class="g2" data-g="2">Biliyorum<small>${INT[Math.min(5,c.b+1)]} gün sonra</small></button></div>`;
+  app.innerHTML=h+wordList();bindChips();bindSearch();
+  const fin=$('#fin');const flip=()=>{flipped=!flipped;fin.classList.toggle('on',flipped);$('#grade').style.visibility='visible'};flipped=false;
+  fin.onclick=e=>{if(e.target.closest('#spk'))return;flip()};fin.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();flip()}};
+  $('#spk').onclick=()=>speak(x.w);
+  $('#grade').onclick=e=>{const b=e.target.closest('button');if(!b)return;grade(x,+b.dataset.g)};
+}
+function grade(x,g){const t=today(),c=card(x.w);if(!S.c[x.w])S.nd[t]=(S.nd[t]||0)+1;
+  if(g===0){S.c[x.w]={b:1,d:t};Q.splice(Math.min(Q.length,qi+5),0,x)}
+  else if(g===1)S.c[x.w]={b:Math.max(1,c.b),d:t+1};
+  else{const b=Math.min(5,c.b+1);S.c[x.w]={b,d:t+INT[b]}}
+  logDay();save();hstats();qi++;vCards()}
+function bindChips(){const el=$('#cf');if(el)el.onclick=e=>{const b=e.target.closest('button');if(!b)return;F=b.dataset.f;Q=[];vCards()}}
+function wordList(){return `<h2 class="sec">Kelime listesi</h2><input class="search" id="srch" type="search" placeholder="Kelime ya da Türkçe anlam ara" aria-label="Kelime ara"><div class="wl" id="wl">${rows('')}</div>`}
+function rows(q){q=q.toLowerCase();const L=W.filter(x=>(F==='all'||x.p===F)&&(!q||x.w.includes(q)||x.tr.toLowerCase().includes(q)));return L.slice(0,60).map(x=>{const b=card(x.w).b;return `<div><b>${esc(x.w)}</b><span>${esc(x.tr)}</span><i class="dot" title="kutu ${b}" style="background:${b>=4?'var(--ok)':b>0?'var(--acc)':'var(--line)'}"></i></div>`}).join('')+(L.length>60?`<p class="mut">+${L.length-60} kelime daha; aramayı daralt.</p>`:'')}
+function bindSearch(){const s=$('#srch');if(s)s.oninput=()=>{$('#wl').innerHTML=rows(s.value)}}
+
+/* --- Test motoru --- */
+let T=null;
+function mkVocab(n,f){
+  const pool=W.filter(x=>f==='all'||x.p===f);const t=today();
+  const weak=shuffle(pool.filter(x=>S.c[x.w]&&(S.c[x.w].b<=2||S.c[x.w].d<=t)));
+  const seen=shuffle(pool.filter(x=>S.c[x.w]&&!weak.includes(x)));
+  const rest=shuffle(pool.filter(x=>!S.c[x.w]));
+  const pick=[...weak,...seen,...rest].slice(0,n);
+  return shuffle(pick).map((x,i)=>{
+    const same=shuffle(W.filter(y=>y.p===x.p&&y.w!==x.w&&!x.syn.includes(y.w)&&!y.syn.includes(x.w)&&!y.syn.some(s=>x.syn.includes(s))));
+    const k=i%3;
+    if(k===0)return{type:'YDS tarzı boşluk doldurma',q:blank(x.ex,x.w),opts:[x.w,...same.slice(0,4).map(y=>y.w)],a:x.w,word:x,why:`<b>${esc(x.w)}</b>: ${esc(x.tr)}`};
+    if(k===1)return{type:'Anlamı hangisi?',q:`<span class="hw">${esc(x.w)}</span>`,opts:[x.tr,...same.filter(y=>y.tr!==x.tr).slice(0,4).map(y=>y.tr)],a:x.tr,word:x,why:mark(x.ex,x.w)};
+    return{type:'Eş anlamlısı hangisi?',q:`<span class="hw">${esc(x.w)}</span>`,opts:[x.syn[0],...same.slice(0,4).map(y=>y.syn[0])],a:x.syn[0],word:x,why:`<b>${esc(x.w)}</b> (${esc(x.tr)}) ≈ ${esc(x.syn.join(', '))}`};
+  }).map(q=>({...q,opts:shuffle(q.opts)}))}
+function mkGram(ids,n){let qs=[];for(const t of G)if(ids.includes(t.id))for(const q of t.qs)qs.push({type:t.t,tid:t.id,q:esc(q[0]).replace('----','<b>-----</b>').replace('----','<b>-----</b>'),opts:shuffle(q[1]),a:q[1][0],why:esc(q[2])});return shuffle(qs).slice(0,n)}
+function startTest(qs,kind,back){T={qs,i:0,ok:0,kind,back,wrong:[],ans:null};renderQ()}
+function renderQ(){
+  const q=T.qs[T.i],L='ABCDE';
+  app.innerHTML=`<div class="row" style="justify-content:space-between"><button id="quit">← Çık</button><span class="mut">${T.i+1} / ${T.qs.length} · ${T.ok} doğru</span></div>
+  <div class="bar" style="margin-top:10px"><i style="width:${T.i/T.qs.length*100}%"></i></div>
+  <div class="qcard"><div class="qtype">${esc(q.type)}</div><div class="qtext">${q.q}</div>
+  <div class="opts" id="opts">${q.opts.map((o,i)=>`<button data-i="${i}"><b>${L[i]})</b><span>${esc(o)}</span></button>`).join('')}</div><div id="fb"></div></div>`;
+  const bk=T.back;$('#quit').onclick=()=>go(bk);
+  $('#opts').onclick=e=>{const b=e.target.closest('button');if(!b||T.ans!==null)return;answer(+b.dataset.i)};
+}
+function answer(i){const q=T.qs[T.i],ok=q.opts[i]===q.a;T.ans=i;
+  const bs=[...document.querySelectorAll('#opts button')];bs.forEach((b,j)=>{if(q.opts[j]===q.a)b.classList.add('ok');else if(j===i)b.classList.add('no')});
+  if(ok)T.ok++;else T.wrong.push(q);
+  if(q.word){const t=today(),c=card(q.word.w);if(!ok)S.c[q.word.w]={b:1,d:t};else if(!c.b)S.c[q.word.w]={b:1,d:t+1}}
+  logDay();save();
+  $('#fb').innerHTML=`<div class="why"><b style="color:${ok?'var(--ok)':'var(--bad)'}">${ok?'Doğru!':'Yanlış.'}</b> ${q.why}</div><button class="big" id="nx" style="margin-top:12px">${T.i+1<T.qs.length?'Sonraki soru':'Sonucu gör'}</button>`;
+  $('#nx').onclick=()=>{T.i++;T.ans=null;T.i<T.qs.length?renderQ():result()};$('#nx').focus()}
+function result(){const n=T.qs.length,p=Math.round(T.ok/n*100);
+  if(T.kind!=='vocab'){const by={};for(const q of T.qs){by[q.tid]=by[q.tid]||[0,0];by[q.tid][1]++}for(const q of T.qs)if(!T.wrong.includes(q))by[q.tid][0]++;for(const k in by){const r=Math.round(by[k][0]/by[k][1]*100);S.g[k]={last:r,best:Math.max(r,S.g[k]?.best||0)}}save()}
+  hstats();
+  app.innerHTML=`<div class="qcard" style="text-align:center"><div class="score">${p}%</div><p style="font-size:18px;font-weight:700;margin:8px 0">${T.ok} / ${n} doğru</p><p class="mut">${p>=80?'Harika, sınav seviyesindesin.':p>=60?'İyi gidiyorsun; yanlışlara bir kez daha bak.':'Yanlış yaptığın konuları tekrar edip yeniden dene.'}</p>
+  ${T.wrong.length?`<button class="big alt" id="rw" style="margin-top:8px">Yanlışları tekrar çöz (${T.wrong.length})</button>`:''}<button class="big" id="again" style="margin-top:8px">Yeni test</button></div>
+  ${T.wrong.length?`<h2 class="sec">Yanlışların</h2>`+T.wrong.map(q=>`<div class="qcard"><div class="qtext" style="font-size:16px">${q.q}</div><div class="why"><b>Doğru cevap:</b> ${esc(q.a)}<br>${q.why}</div></div>`).join(''):''}`;
+  const wr=T.wrong,kind=T.kind,back=T.back;
+  if($('#rw'))$('#rw').onclick=()=>startTest(shuffle(wr).map(q=>({...q,opts:shuffle(q.opts)})),kind,back);
+  $('#again').onclick=()=>{T=null;go(back)}}
+
+/* --- Kelime testi ekranı --- */
+let TF='all';
+function vTest(){app.innerHTML=`<h2 class="sec" style="margin-top:4px">Kelime testi</h2><p class="mut">YDS’deki kelime sorularına benzer üç soru tipi karışık gelir: cümlede boşluk doldurma, Türkçe anlam ve eş anlam. Önce zayıf ve tekrar zamanı gelen kelimelerin sorulur; yanlış yaptığın kelime kartlarda yeniden başa döner.</p>
+${chips(TF,'tf')}
+<div style="display:grid;gap:10px;margin-top:14px"><button class="big" data-n="10">10 soruluk test</button><button class="big alt" data-n="20">20 soruluk test</button><button class="big" data-n="40" style="background:var(--ink);color:var(--bg)">40 soruluk deneme</button></div>`;
+  $('#tf').onclick=e=>{const b=e.target.closest('button');if(!b)return;TF=b.dataset.f;vTest()};
+  app.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>startTest(mkVocab(+b.dataset.n,TF),'vocab','test'))}
+
+/* --- Gramer --- */
+function vGram(id){
+  if(id){const t=G.find(x=>x.id===id);app.innerHTML=`<button id="bk">← Konular</button><h2 class="sec">${esc(t.t)}</h2><div class="rules"><ul style="padding-left:18px;margin:0">${t.rules.map(r=>`<li>${r}</li>`).join('')}</ul><div class="tip"><b>YDS ipucu:</b> ${esc(t.tip)}</div></div><button class="big" id="go" style="margin-top:14px">Bu konunun testini çöz (${t.qs.length} soru)</button>`;
+    $('#bk').onclick=()=>vGram();$('#go').onclick=()=>startTest(mkGram([id],99),'gram','gramer');return}
+  const all=G.reduce((s,t)=>s+t.qs.length,0);
+  app.innerHTML=`<h2 class="sec" style="margin-top:4px">Gramer</h2><p class="mut">Her konuda kısa kural özeti ve YDS formatında 5 seçenekli test var. Konu testlerinden ayrı olarak tüm konulardan karışık bir deneme de çözebilirsin.</p>
+  <button class="big alt" id="mix" style="margin:6px 0 16px">Karma gramer denemesi (20 soru)</button>
+  <div class="tlist">${G.map(t=>{const s=S.g[t.id];return `<button class="topic" data-t="${t.id}"><div><h3>${esc(t.t)}</h3><span class="mut">${t.qs.length} soru${s?' · son: %'+s.last:''}</span></div><span class="pill">${s?'%'+s.best:'Başla'}</span></button>`}).join('')}</div>
+  <p class="mut" style="margin-top:14px">Toplam ${all} gramer sorusu.</p>`;
+  $('#mix').onclick=()=>startTest(mkGram(G.map(t=>t.id),20),'gram','gramer');
+  app.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>vGram(b.dataset.t))}
+
+/* --- İlerleme --- */
+function vProg(){const cnt=[0,0,0,0,0,0];for(const x of W)cnt[card(x.w).b]++;const mx=Math.max(...cnt,1);
+  const days=[];const t=today();for(let i=13;i>=0;i--)days.push(S.log[t-i]||0);const dm=Math.max(...days,1);
+  const byPos=Object.keys(POS).map(p=>{const L=W.filter(x=>x.p===p);return[POS[p],L.filter(x=>card(x.w).b>=4).length,L.length]});
+  app.innerHTML=`<h2 class="sec" style="margin-top:4px">İlerleme</h2>
+  <div class="kpi"><div><b>${learned()}</b><span>öğrenilen kelime</span></div><div><b>${dueList('all').length}</b><span>bugün tekrar</span></div><div><b>${streak()}</b><span>gün seri</span></div></div>
+  <h3 style="margin:22px 0 4px">Kelimeler hangi kutuda?</h3><p class="mut" style="margin:0">Kutu numarası arttıkça kelime daha seyrek tekrar edilir. 4. ve 5. kutu “öğrenildi” sayılır.</p>
+  <div class="boxes">${cnt.map(c=>`<div style="height:${c/mx*100}%"><span>${c}</span></div>`).join('')}</div>
+  <div class="blab"><span>Yeni</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></div>
+  <h3 style="margin:22px 0 8px">Türe göre öğrenilen</h3>${byPos.map(([n,a,b])=>`<div class="grow"><span>${n}</span><div class="bar"><i style="width:${a/b*100}%"></i></div><span class="mut">${a}/${b}</span></div>`).join('')}
+  <h3 style="margin:22px 0 8px">Gramer konuları (en iyi skor)</h3>${G.map(g=>{const s=S.g[g.id]?.best||0;return `<div class="grow"><span>${esc(g.t.split(' (')[0])}</span><div class="bar"><i style="width:${s}%;background:var(--pri)"></i></div><span class="mut">${S.g[g.id]?'%'+s:'—'}</span></div>`}).join('')}
+  <h3 style="margin:22px 0 8px">Son 14 gün çalışma</h3><div style="display:grid;grid-template-columns:repeat(14,minmax(0,1fr));gap:4px;align-items:end;height:70px">${days.map(d=>`<div title="${d}" style="height:${Math.max(4,d/dm*100)}%;background:${d?'var(--acc)':'var(--line)'};border-radius:4px"></div>`).join('')}</div>
+  <p class="mut" style="margin-top:22px">İlerlemen yalnızca bu cihazdaki tarayıcıda saklanır.</p>
+  <div id="rs"><button class="danger" id="reset">İlerlemeyi sıfırla</button></div>`;
+  $('#reset').onclick=()=>{$('#rs').innerHTML=`<p>Tüm kart ve test ilerlemen silinecek. Emin misin?</p><div class="row"><button class="danger" id="y">Evet, sıfırla</button><button id="n">Vazgeç</button></div>`;$('#y').onclick=()=>{S={c:{},g:{},log:{},nd:{}};save();hstats();vProg()};$('#n').onclick=vProg}}
+
+/* --- Yönlendirme --- */
+const V={kartlar:vCards,test:vTest,gramer:()=>vGram(),ilerleme:vProg};
+function go(v){if(!V[v])v='kartlar';T=null;try{if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v)}catch(e){}document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'page':'false'));V[v]();scrollTo(0,0)}
+$('#nav').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.v)};
+addEventListener('hashchange',()=>go(location.hash.slice(1)));
+hstats();go(location.hash.slice(1));
+}
+</script>
+<script>
+if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+try{const c=document.createElement("canvas");c.width=c.height=180;const x=c.getContext("2d"),r=(a,b,w,h,q,f)=>{x.fillStyle=f;x.beginPath();x.roundRect(a,b,w,h,q);x.fill()};
+x.fillStyle="#1d3fbb";x.fillRect(0,0,180,180);r(53,42,88,98,13,"#ffd23f");r(39,53,88,98,13,"#fff");
+x.fillStyle="#1d3fbb";x.font="bold 30px -apple-system,Helvetica,Arial,sans-serif";x.textAlign="center";x.textBaseline="middle";x.fillText("YDS",83,93);r(60,116,47,7,4,"#ff5a36");
+const u=c.toDataURL("image/png");for(const t of["apple-touch-icon","icon"]){const l=document.createElement("link");l.rel=t;l.href=u;document.head.appendChild(l)}}catch(e){}
+</script>
+</body>
+</html>
